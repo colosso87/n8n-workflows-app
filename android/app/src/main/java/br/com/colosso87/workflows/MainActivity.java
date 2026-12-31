@@ -16,7 +16,7 @@ import java.util.Map;
 public class MainActivity extends Activity {
 
     private static final String APP_URL =
-            "https://everybody-dominoes-uninsured.ngrok-free.dev/webhook/app-workflows";
+            "https://colosso87.github.io/n8n-workflows-app/";
 
     private WebView webView;
 

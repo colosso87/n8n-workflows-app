@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#02070d">
 <title>Meus Workflows n8n</title>
-<link rel="manifest" href="/webhook/app-workflows/manifest.webmanifest">
-<link rel="icon" href="/webhook/app-workflows/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root{--bg:#02070d;--card:rgba(4,24,38,.78);--card2:rgba(6,42,64,.85);--txt:#dff6ff;--mut:#7fb8cc;--acc:#00e5ff;--pink:#ea4b71;--ok:#00ffa3;--err:#ff4d6d;--line:rgba(0,229,255,.45)}
 *{box-sizing:border-box}
@@ -86,14 +86,14 @@ label{font-size:13px;color:var(--mut);letter-spacing:1px;text-transform:uppercas
 </nav>
 <script>
 const $=id=>document.getElementById(id);
-const store={get base(){return localStorage.getItem("n8nBase")||location.origin},get key(){return localStorage.getItem("n8nKey")||""}};
+const store={get base(){return localStorage.getItem("n8nBase")||"https://everybody-dominoes-uninsured.ngrok-free.dev"},get key(){return localStorage.getItem("n8nKey")||""}};
 let workflows=[],timer=null;
 function fmt(d){return d?new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—"}
 async function api(path,opt={}){
-  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),15000);
-  let r;try{r=await fetch(store.base.replace(/\/$/,"")+"/api/v1"+path,{...opt,signal:ctl.signal,headers:{"X-N8N-API-KEY":store.key,"Content-Type":"application/json","ngrok-skip-browser-warning":"1",...(opt.headers||{})}})}finally{clearTimeout(to)}
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),20000);
+  let r;try{r=await fetch(store.base.replace(/\/$/,"")+"/webhook/app-api",{method:"POST",signal:ctl.signal,headers:{"X-N8N-API-KEY":store.key,"Content-Type":"application/json","ngrok-skip-browser-warning":"1"},body:JSON.stringify({path,method:opt.method||"GET"})})}finally{clearTimeout(to)}
   if(!r.ok)throw new Error("Erro "+r.status+(r.status===401?" — chave inválida":""));
-  return r.status===204?null:r.json();
+  const t=await r.text();const j=t?JSON.parse(t):null;if(j&&j.erro)throw new Error("Erro "+(j.status||401)+" — "+j.erro);return j;
 }
 function show(id){["setup","tab-workflows","tab-executions","tab-settings"].forEach(s=>$(s).classList.toggle("hidden",s!==id));$("tabs").classList.toggle("hidden",id==="setup")}
 async function load(){
@@ -147,7 +147,7 @@ $("disconnect").onclick=()=>{if(confirm("Apagar a chave guardada neste aparelho?
 $("refresh").onclick=load;
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("sel",x===b));show("tab-"+b.dataset.tab)});
-if("serviceWorker" in navigator)navigator.serviceWorker.register("/webhook/app-workflows/sw.js",{scope:"/webhook/app-workflows/"}).catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 load();timer=setInterval(()=>{if(store.key&&!document.hidden)load()},30000);
 </script>
 </body>

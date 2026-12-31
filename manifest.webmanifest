@@ -4,7 +4,7 @@
   "display": "standalone",
   "icons": [
     {
-      "src": "/webhook/app-workflows/icon.svg",
+      "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
@@ -12,8 +12,8 @@
   ],
   "lang": "pt-BR",
   "name": "Meus Workflows n8n",
-  "scope": "/webhook/app-workflows/",
+  "scope": ".",
   "short_name": "Workflows",
-  "start_url": "/webhook/app-workflows",
+  "start_url": ".",
   "theme_color": "#02070d"
 }
