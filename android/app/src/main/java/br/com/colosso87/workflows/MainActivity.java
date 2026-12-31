@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebViewClient;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Casca nativa fina: abre o PWA servido pelo próprio n8n do usuário.
@@ -30,11 +33,20 @@ public class MainActivity extends Activity {
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
 
-        webView.setWebViewClient(new WebViewClient());
+        // Pula a tela de aviso do ngrok gratuito em toda navegação.
+        final Map<String, String> headers = new HashMap<>();
+        headers.put("ngrok-skip-browser-warning", "1");
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                view.loadUrl(request.getUrl().toString(), headers);
+                return true;
+            }
+        });
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
-            webView.loadUrl(APP_URL);
+            webView.loadUrl(APP_URL, headers);
         }
     }
 
