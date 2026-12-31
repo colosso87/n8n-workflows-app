@@ -1,6 +1,6 @@
 // Service worker mínimo: guarda a casca do app para abrir rápido.
 // Os dados dos workflows vêm sempre da API do n8n (nunca do cache).
-const CACHE = "workflows-n8n-v1";
+const CACHE = "workflows-n8n-v2";
 const SHELL = ["/webhook/app-workflows","/webhook/app-workflows/manifest.webmanifest","/webhook/app-workflows/icon.svg"];
 
 self.addEventListener("install", (e) => {

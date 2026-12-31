@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Workflows" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0f1115</item>
-        <item name="android:statusBarColor">#0f1115</item>
-        <item name="android:navigationBarColor">#0f1115</item>
+        <item name="android:windowBackground">#02070d</item>
+        <item name="android:statusBarColor">#02070d</item>
+        <item name="android:navigationBarColor">#02070d</item>
     </style>
 </resources>
