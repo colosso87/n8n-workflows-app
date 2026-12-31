@@ -90,13 +90,15 @@ const store={get base(){return localStorage.getItem("n8nBase")||location.origin}
 let workflows=[],timer=null;
 function fmt(d){return d?new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—"}
 async function api(path,opt={}){
-  const r=await fetch(store.base.replace(/\/$/,"")+"/api/v1"+path,{...opt,headers:{"X-N8N-API-KEY":store.key,"Content-Type":"application/json","ngrok-skip-browser-warning":"1",...(opt.headers||{})}});
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),15000);
+  let r;try{r=await fetch(store.base.replace(/\/$/,"")+"/api/v1"+path,{...opt,signal:ctl.signal,headers:{"X-N8N-API-KEY":store.key,"Content-Type":"application/json","ngrok-skip-browser-warning":"1",...(opt.headers||{})}})}finally{clearTimeout(to)}
   if(!r.ok)throw new Error("Erro "+r.status+(r.status===401?" — chave inválida":""));
   return r.status===204?null:r.json();
 }
 function show(id){["setup","tab-workflows","tab-executions","tab-settings"].forEach(s=>$(s).classList.toggle("hidden",s!==id));$("tabs").classList.toggle("hidden",id==="setup")}
 async function load(){
   if(!store.key){$("baseUrl").value=store.base;show("setup");return}
+  show("tab-workflows");if(!$("workflows").innerHTML)$("summary").textContent="Carregando workflows…";
   try{
     const [w,e]=await Promise.all([api("/workflows?limit=100"),api("/executions?limit=50")]);
     workflows=w.data||[];const execs=e.data||[];
@@ -120,7 +122,9 @@ async function load(){
     $("msg").textContent="";
     if($("setup").classList.contains("hidden")===false||!document.querySelector("nav .sel"))show("tab-workflows");
     else show("tab-"+document.querySelector("nav .sel").dataset.tab);
-  }catch(err){$("msg").textContent="Não consegui falar com o n8n: "+err.message+"\nConfira se o Macpro está ligado e a chave está certa."}
+  }catch(err){
+    if(/Erro 40[13]/.test(err.message)){localStorage.removeItem("n8nKey");$("baseUrl").value=store.base;show("setup");$("setupMsg").textContent="A chave guardada não foi aceita ("+err.message+"). Cole a chave de novo.";return}
+    $("summary").textContent="";$("msg").textContent="Não consegui falar com o n8n: "+(err.name==="AbortError"?"tempo esgotado":err.message)+"\nConfira se o Macpro está ligado e toque em Atualizar."}
 }
 function statusPt(s){return{success:"sucesso",error:"erro",running:"rodando",waiting:"aguardando",canceled:"cancelada"}[s]||s}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
