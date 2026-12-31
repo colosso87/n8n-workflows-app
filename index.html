@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Meus Workflows n8n</title>
+<link rel="manifest" href="/webhook/app-workflows/manifest.webmanifest">
+<link rel="icon" href="/webhook/app-workflows/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1115;--card:#1a1e27;--card2:#222836;--txt:#f2f4f8;--mut:#9aa4b5;--acc:#ff6d5a;--ok:#2fbf71;--err:#ff5252;--line:#2b3245}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;background:rgba(15,17,21,.92);backdrop-filter:blur(8px);padding:16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;z-index:5}
+h1{font-size:19px;margin:0}h1 span{color:var(--acc)}
+button{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--card2);color:var(--txt);cursor:pointer}
+button.primary{background:var(--acc);color:#fff;font-weight:600}
+main{padding:14px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.name{font-weight:600;font-size:16px;word-break:break-word}
+.mut{color:var(--mut);font-size:13px;margin-top:4px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.on{background:var(--ok)}.off{background:#5a6376}.bad{background:var(--err)}
+.switch{position:relative;width:52px;height:30px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.track{position:absolute;inset:0;background:#3a4258;border-radius:99px;transition:.2s}
+.track:before{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.switch input:checked+.track{background:var(--ok)}
+.switch input:checked+.track:before{transform:translateX(22px)}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions button{flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(15,17,21,.96);border-top:1px solid var(--line);display:flex;z-index:5}
+nav button{flex:1;background:none;border-radius:0;padding:14px 4px calc(14px + env(safe-area-inset-bottom));color:var(--mut);font-size:14px}
+nav button.sel{color:var(--acc);font-weight:700}
+input[type=text],input[type=password]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit;margin:6px 0 14px}
+label{font-size:14px;color:var(--mut)}
+#msg{white-space:pre-wrap}
+.hidden{display:none}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--card2)}
+.pill.ok{color:var(--ok)}.pill.err{color:var(--err)}
+</style>
+</head>
+<body>
+<header><h1>Meus Workflows <span>n8n</span></h1><button id="refresh">Atualizar</button></header>
+<main>
+<section id="setup" class="hidden">
+  <div class="card">
+    <div class="name">Conectar ao seu n8n</div>
+    <p class="mut">Crie a chave no n8n em <b>Configurações &gt; API n8n</b> e cole aqui. Ela fica guardada só neste aparelho.</p>
+    <label>Endereço do n8n</label>
+    <input type="text" id="baseUrl" autocomplete="off">
+    <label>Chave de API</label>
+    <input type="password" id="apiKey" autocomplete="off" placeholder="Cole a chave">
+    <button class="primary" id="connect" style="width:100%">Conectar</button>
+    <p class="mut" id="setupMsg"></p>
+  </div>
+</section>
+<section id="tab-workflows" class="hidden"><div id="summary" class="mut" style="margin-bottom:12px"></div><div id="workflows"></div></section>
+<section id="tab-executions" class="hidden"><div id="executions"></div></section>
+<section id="tab-settings" class="hidden">
+  <div class="card">
+    <div class="name">Conexão</div>
+    <p class="mut" id="connInfo"></p>
+    <div class="actions"><button id="disconnect">Desconectar e apagar a chave</button></div>
+  </div>
+  <div class="card"><div class="name">Instalar no celular</div>
+  <p class="mut">No Chrome, toque no menu ⋮ e em <b>Instalar app</b> (ou Adicionar à tela inicial). Ele vira um ícone e abre em tela cheia, sem anúncios.</p></div>
+</section>
+<p class="mut" id="msg"></p>
+</main>
+<nav id="tabs" class="hidden">
+  <button data-tab="workflows" class="sel">Workflows</button>
+  <button data-tab="executions">Execuções</button>
+  <button data-tab="settings">Configurações</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const store={get base(){return localStorage.getItem("n8nBase")||location.origin},get key(){return localStorage.getItem("n8nKey")||""}};
+let workflows=[],timer=null;
+function fmt(d){return d?new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—"}
+async function api(path,opt={}){
+  const r=await fetch(store.base.replace(/\/$/,"")+"/api/v1"+path,{...opt,headers:{"X-N8N-API-KEY":store.key,"Content-Type":"application/json","ngrok-skip-browser-warning":"1",...(opt.headers||{})}});
+  if(!r.ok)throw new Error("Erro "+r.status+(r.status===401?" — chave inválida":""));
+  return r.status===204?null:r.json();
+}
+function show(id){["setup","tab-workflows","tab-executions","tab-settings"].forEach(s=>$(s).classList.toggle("hidden",s!==id));$("tabs").classList.toggle("hidden",id==="setup")}
+async function load(){
+  if(!store.key){$("baseUrl").value=store.base;show("setup");return}
+  try{
+    const [w,e]=await Promise.all([api("/workflows?limit=100"),api("/executions?limit=50")]);
+    workflows=w.data||[];const execs=e.data||[];
+    const last={};execs.forEach(x=>{if(!last[x.workflowId])last[x.workflowId]=x});
+    $("summary").textContent=workflows.filter(x=>x.active).length+" de "+workflows.length+" workflows ligados · atualizado "+fmt(new Date());
+    $("workflows").innerHTML=workflows.map(x=>{
+      const l=last[x.id];const st=l?(l.status==="success"?"ok":l.status==="error"?"bad":"off"):"off";
+      return `<div class="card"><div class="row"><div><div class="name">${esc(x.name)}</div>
+      <div class="mut"><span class="dot ${x.active?"on":"off"}"></span>${x.active?"Ligado":"Desligado"} · última execução: ${l?fmt(l.startedAt)+" ("+statusPt(l.status)+")":"nenhuma recente"}</div></div>
+      <label class="switch"><input type="checkbox" data-toggle="${x.id}" ${x.active?"checked":""}><span class="track"></span></label></div>
+      <div class="actions"><button data-open="${x.id}">Abrir no n8n</button></div></div>`}).join("")||'<div class="card">Nenhum workflow encontrado.</div>';
+    $("executions").innerHTML=execs.map(x=>{
+      const wf=workflows.find(w=>w.id===x.workflowId);
+      const dur=x.stoppedAt?Math.max(0,Math.round((new Date(x.stoppedAt)-new Date(x.startedAt))/1000))+"s":"…";
+      return `<div class="card"><div class="row"><div class="name">${esc(wf?wf.name:"Workflow "+x.workflowId)}</div>
+      <span class="pill ${x.status==="success"?"ok":x.status==="error"?"err":""}">${statusPt(x.status)}</span></div>
+      <div class="mut">${fmt(x.startedAt)} · duração ${dur} · ${x.mode||""}</div></div>`}).join("")||'<div class="card">Nenhuma execução recente.</div>';
+    $("connInfo").textContent="Conectado em "+store.base;
+    document.querySelectorAll("[data-toggle]").forEach(t=>t.onchange=()=>toggle(t));
+    document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>open(store.base.replace(/\/$/,"")+"/workflow/"+b.dataset.open,"_blank"));
+    $("msg").textContent="";
+    if($("setup").classList.contains("hidden")===false||!document.querySelector("nav .sel"))show("tab-workflows");
+    else show("tab-"+document.querySelector("nav .sel").dataset.tab);
+  }catch(err){$("msg").textContent="Não consegui falar com o n8n: "+err.message+"\nConfira se o Macpro está ligado e a chave está certa."}
+}
+function statusPt(s){return{success:"sucesso",error:"erro",running:"rodando",waiting:"aguardando",canceled:"cancelada"}[s]||s}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function toggle(t){
+  const wf=workflows.find(w=>w.id===t.dataset.toggle);
+  if(!t.checked&&!confirm('Desligar "'+wf.name+'"?')){t.checked=true;return}
+  t.disabled=true;
+  try{await api("/workflows/"+wf.id+"/"+(t.checked?"activate":"deactivate"),{method:"POST"});await load()}
+  catch(err){alert("Não deu: "+err.message);t.checked=!t.checked}
+  t.disabled=false;
+}
+$("connect").onclick=async()=>{
+  localStorage.setItem("n8nBase",$("baseUrl").value.trim().replace(/\/$/,""));
+  localStorage.setItem("n8nKey",$("apiKey").value.trim());
+  $("setupMsg").textContent="Conectando…";
+  try{await api("/workflows?limit=1");$("setupMsg").textContent="";load()}
+  catch(err){$("setupMsg").textContent="Não conectou: "+err.message}
+};
+$("disconnect").onclick=()=>{if(confirm("Apagar a chave guardada neste aparelho?")){localStorage.removeItem("n8nKey");load()}};
+$("refresh").onclick=load;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("sel",x===b));show("tab-"+b.dataset.tab)});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/webhook/app-workflows/sw.js",{scope:"/webhook/app-workflows/"}).catch(()=>{});
+load();timer=setInterval(()=>{if(store.key&&!document.hidden)load()},30000);
+</script>
+</body>
+</html>

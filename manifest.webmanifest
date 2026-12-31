@@ -1,0 +1,19 @@
+{
+  "background_color": "#0f1115",
+  "description": "Acompanhe, ligue e desligue seus workflows do n8n, sem anúncios.",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/webhook/app-workflows/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Meus Workflows n8n",
+  "scope": "/webhook/app-workflows/",
+  "short_name": "Workflows",
+  "start_url": "/webhook/app-workflows",
+  "theme_color": "#0f1115"
+}
